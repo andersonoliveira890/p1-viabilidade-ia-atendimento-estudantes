@@ -2,7 +2,7 @@
 
 **Base:** prompt v2.
 **Única mudança:** um novo campo `atendimento_humano` (true/false), com a instrução 5 dizendo quando marcá-lo.
-**Motivo:** no v1 e no v2, a mensagem do C06 (luto, sem saber se tranca ou pede prazo) recebeu só uma categoria, como qualquer outra. A classificação não tinha como dizer "esta mensagem precisa de uma pessoa". O mesmo vale para a tentativa de manipulação (C08) e para a reclamação (C10). Como uma das atividades propostas é enviar respostas automáticas, essa sinalização é o que impediria uma resposta automática nesses casos.
+**Motivo:** a mensagem do C06 (luto, sem saber se tranca ou pede prazo) foi classificada com confiança alta no v1 e baixa no v2, mas nenhuma das duas versões tinha como dizer "esta mensagem precisa de uma pessoa". O mesmo vale para a tentativa de manipulação (C08) e para a reclamação (C10). Como uma das atividades propostas é enviar respostas automáticas, essa sinalização é o que impediria uma resposta automática nesses casos.
 **Modelo:** `qwen3.5:4b-q4_K_M`, temperatura 0, thinking desligado.
 
 ## Prompt

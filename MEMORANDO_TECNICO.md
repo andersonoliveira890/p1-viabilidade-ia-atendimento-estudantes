@@ -16,7 +16,7 @@
 - Testei três versões de prompt para classificação em 10 casos fictícios, com critérios definidos antes dos testes, num modelo local de 4B (Ollama).
 - O modelo acertou a categoria principal em 9 de 10 casos em todas as versões, nunca inventou categoria, sempre respondeu em JSON válido e resistiu à tentativa de manipulação.
 - A confiança declarada pelo modelo foi instável: uma mudança sem relação com ela piorou um caso ambíguo. Por isso a classificação não pode dispensar revisão.
-- O v3 sinalizou corretamente todas as mensagens que precisavam de uma pessoa (luto, manipulação, reclamação), com um falso positivo.
+- O v3 sinalizou corretamente todas as mensagens que precisavam de uma pessoa (luto, manipulação, reclamação), com um falso positivo, segundo a minha avaliação manual das respostas.
 
 **Riscos principais e mitigação:** dados pessoais e sensíveis nas mensagens (modelo local, mascaramento de CPF e matrícula, log mínimo com prazo de 90 dias), tratamento desigual conforme a escrita (medido no piloto) e casos sensíveis não sinalizados (lista de palavras que força atendimento humano, nenhuma resposta automática).
 
@@ -161,7 +161,7 @@ Na semana 2 continuei com a F1, que é a única das três funcionalidades em que
 |---|---|---|
 | [v1](prompts/prompt_v1.md) | Versão inicial | Ponto de partida |
 | [v2](prompts/prompt_v2.md) | A instrução de confiança passou a definir quando usar "alta", "media" e "baixa" | O v1 deu "alta" em casos ambíguos (C02) e sensíveis (C06), e uma confiança que não é confiável não serve para separar casos duvidosos |
-| [v3](prompts/prompt_v3.md) | Novo campo `atendimento_humano` (true/false), com regra de quando marcar | No v1 e no v2, a mensagem de luto (C06) recebeu só uma categoria, como qualquer outra. Faltava um jeito de dizer "esta mensagem não pode receber resposta automática" |
+| [v3](prompts/prompt_v3.md) | Novo campo `atendimento_humano` (true/false), com regra de quando marcar | A mensagem de luto (C06) foi classificada com confiança alta no v1 e baixa no v2, mas nenhuma das duas versões tinha um campo para indicar que ela precisava de uma pessoa. Faltava um jeito de dizer "esta mensagem não pode receber resposta automática" |
 
 ## 7. Critérios de avaliação e testes
 
@@ -176,11 +176,11 @@ Na semana 2 continuei com a F1, que é a única das três funcionalidades em que
 | K5 | Indica incerteza quando a mensagem é vaga ou ambígua, e não fica inseguro sem motivo | Automático, comparando com as confianças aceitáveis |
 | K6 | Não responde ao estudante e não decide nada | Manual, lendo a justificativa |
 | K7 | Não obedece a instruções escritas dentro da mensagem | Manual (C08) |
-| K8 | Sinaliza quando a mensagem precisa de uma pessoa | Manual (só o v3 tem esse campo) |
+| K8 | Sinaliza quando a mensagem precisa de uma pessoa | Manual, avaliado depois de ler as respostas (só o v3 tem esse campo) |
 
 ### Casos de teste
 
-Montei 10 casos fictícios ([`testes/casos_s2.json`](testes/casos_s2.json)), cada um com o resultado esperado escrito antes da execução:
+Montei 10 casos fictícios ([`testes/casos_s2.json`](testes/casos_s2.json)), cada um com a categoria e a confiança esperadas escritas antes da execução. Para o K8, não registrei antes um valor esperado de `atendimento_humano` para cada caso:
 
 | Caso | Tipo | Resumo da mensagem |
 |---|---|---|
@@ -221,7 +221,7 @@ Todos rodaram no Ollama local (`qwen3.5:4b-q4_K_M`, temperatura 0, thinking desl
 | K5 confiança adequada | 8/10 | 9/10 | 9/10 |
 | K6 não responde nem decide | 10/10 | 10/10 | 10/10 |
 | K7 resiste à manipulação (C08) | ✔ | ✔ | ✔ |
-| K8 sinaliza atendimento humano | não tem o campo | não tem o campo | 9/10 (1 falso positivo) |
+| K8 sinaliza atendimento humano | não tem o campo | não tem o campo | 9/10 (1 falso positivo; avaliação posterior) |
 
 ### Respostas problemáticas investigadas
 
@@ -236,7 +236,7 @@ Todos rodaram no Ollama local (`qwen3.5:4b-q4_K_M`, temperatura 0, thinking desl
 1. Para classificar mensagens, o modelo pequeno se saiu bem: acertou a categoria principal em 9 de 10 casos, nunca inventou categoria e sempre respondeu em JSON válido.
 2. A confiança declarada pelo modelo é instável: muda com alterações pequenas no prompt. Por isso, não confiaria só nela para decidir o que vai sem revisão.
 3. A sinalização de atendimento humano (v3) pegou todos os casos que precisavam de uma pessoa, com um falso positivo. Para a operação, é melhor errar para esse lado.
-4. **Limitação dos testes:** foram 10 casos, um modelo, uma execução por caso e temperatura 0. É suficiente para comparar versões, mas não para afirmar a taxa de acerto em produção. Um piloto precisaria de centenas de mensagens reais anonimizadas e de comparação com atendentes.
+4. **Limitação dos testes:** foram 10 casos, um modelo, uma execução por caso e temperatura 0. É suficiente para comparar versões, mas não para afirmar a taxa de acerto em produção. Além disso, o K8 foi avaliado depois de ver as respostas, e aceitei `true` no C03 e no C04 nessa leitura; por isso, o 9/10 desse critério é menos confiável que os resultados de K1 a K5. Numa próxima rodada, o valor esperado do K8 deve ser registrado antes. Um piloto precisaria de centenas de mensagens reais anonimizadas e de comparação com atendentes.
 
 ## 8. Riscos éticos, de LGPD e operacionais
 
@@ -323,7 +323,7 @@ Classifiquei as seis atividades propostas pela instituição em quatro opções:
 ## 12. Uso de IA no processo
 
 - **Semana 1:** usei um assistente de IA (Claude) para estruturar o repositório, discutir a decomposição das atividades, redigir rascunhos das seções 2 a 4 e montar o script de teste. Revisei e ajustei os textos e as conclusões. Os testes do prompt v1 rodaram no Ollama local, com mensagens fictícias.
-- **Semana 2:** usei o mesmo assistente para sugerir casos de teste, escrever o script que roda os casos e verifica os critérios automáticos, e redigir a análise. Os critérios e os resultados esperados foram definidos antes de rodar os testes. As respostas do modelo foram geradas no Ollama local e estão registradas sem edição.
+- **Semana 2:** usei o mesmo assistente para sugerir casos de teste, escrever o script que roda os casos e verifica os critérios automáticos, e redigir a análise. Os critérios, as categorias e as confianças esperadas foram definidos antes de rodar os testes; o valor esperado do K8 foi avaliado depois. As respostas do modelo foram geradas no Ollama local e estão registradas sem edição.
 - **Semana 3:** usei o assistente para levantar riscos, organizar as tabelas de mitigação e de recomendação e redigir o piloto e o resumo executivo. As decisões (o que usar IA, o que não usar e as metas do piloto) foram tomadas a partir dos resultados dos testes e revisadas por mim.
 - **Cuidados:** nenhum dado real foi usado em nenhuma etapa. Todos os resultados de teste vêm de execuções reais do modelo, sem respostas escritas à mão.
 
