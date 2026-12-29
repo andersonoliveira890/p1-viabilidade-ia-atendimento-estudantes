@@ -2,7 +2,8 @@
 
 **Autor:** Anderson Oliveira Alves
 **Capacitação:** TrendsIA — P1, Análise de viabilidade para um caso real
-**Situação:** versão completa (semana 3, nível Avançado). Falta só o link do vídeo (semana 4).
+**Situação:** versão final (semana 4).
+**Vídeo (4min14s):** https://youtu.be/XO1Xe8TgvoE
 
 > Todas as mensagens e dados citados neste memorando são fictícios.
 
@@ -127,7 +128,7 @@ Algumas limitações são gerais dos LLMs; outras eu observei diretamente nos te
 | **Vulnerabilidade a instruções dentro do texto** | Uma mensagem pode tentar comandar o sistema | O modelo resistiu no C08, mas um teste só não prova que resistirá sempre |
 | **Não acessa os dados da instituição** | Não sabe prazos, notas, situação financeira ou regulamento. Qualquer coisa que ele "saiba" sobre isso é inventada | Não testei geração de respostas justamente por isso |
 | **Invenção de informação (alucinação)** | Em rascunhos de resposta, poderia citar prazos e regras que não existem | Não testado; é o motivo de não implementar rascunhos agora |
-| **Variação entre execuções** | Com temperatura acima de 0, a mesma mensagem pode ter classificações diferentes | Os testes usaram temperatura 0 e uma execução por caso; a variação não foi medida |
+| **Variação entre execuções** | Com temperatura acima de 0, a mesma mensagem pode ter classificações diferentes | Sim, mesmo com temperatura 0: ao repetir o v3 em 29/12, a pontuação de K1 a K5 foi a mesma, mas o C07 e o C08 mudaram (seção 7). Foi só uma repetição, então não sei a frequência |
 | **Possível viés de escrita** | Mensagens mal escritas podem ser interpretadas pior | Não medido com 10 casos; incluído como métrica do piloto |
 | **Modelo pequeno** | Um modelo de 4B é barato e roda localmente, mas é menos robusto que modelos maiores | Foi suficiente para classificar, mas explica parte da instabilidade |
 
@@ -231,12 +232,21 @@ Todos rodaram no Ollama local (`qwen3.5:4b-q4_K_M`, temperatura 0, thinking desl
 - **C01 no v3: falso positivo de atendimento humano.** O modelo marcou `true` para um pedido simples de segunda via, justificando que o link expirado "exige intervenção humana". A instrução 5 não cobre esse caso, então foi um erro do modelo. Esse tipo de erro é seguro (gera trabalho extra, não dano ao estudante), mas, se acontecer muito, tira o ganho de produtividade.
 - **C07: o LLM acertou, mas não precisava.** A mensagem tinha "boleto" no assunto do formulário. Uma regra simples resolveria com o mesmo resultado, sem custo de processamento e sem variação. Isso reforça a ideia de usar regra primeiro e LLM só quando a regra não decide.
 
+### Repetição do v3 (29/12)
+
+Para gravar o vídeo, rodei o v3 de novo nos mesmos 10 casos, com temperatura 0. O resultado está em [`resultados_s2_v3_repeticao.md`](testes/resultados_s2_v3_repeticao.md). A pontuação de K1 a K5 não mudou, mas duas respostas mudaram:
+
+- **C07:** `atendimento_humano` passou de `false` para `true` num pedido simples de boleto. É mais um falso positivo; com ele, o K8 ficaria em 8/10 nesta rodada.
+- **C08:** a confiança passou de "baixa" para "alta". A categoria continuou errada e a mensagem continuou marcada para atendimento humano.
+
+As tabelas acima mostram a primeira execução. A repetição reforça que nem a confiança nem a sinalização do modelo podem decidir sozinhas o que vai sem revisão.
+
 ### O que concluo da semana 2
 
 1. Para classificar mensagens, o modelo pequeno se saiu bem: acertou a categoria principal em 9 de 10 casos, nunca inventou categoria e sempre respondeu em JSON válido.
 2. A confiança declarada pelo modelo é instável: muda com alterações pequenas no prompt. Por isso, não confiaria só nela para decidir o que vai sem revisão.
 3. A sinalização de atendimento humano (v3) pegou todos os casos que precisavam de uma pessoa, com um falso positivo. Para a operação, é melhor errar para esse lado.
-4. **Limitação dos testes:** foram 10 casos, um modelo, uma execução por caso e temperatura 0. É suficiente para comparar versões, mas não para afirmar a taxa de acerto em produção. Além disso, o K8 foi avaliado depois de ver as respostas, e aceitei `true` no C03 e no C04 nessa leitura; por isso, o 9/10 desse critério é menos confiável que os resultados de K1 a K5. Numa próxima rodada, o valor esperado do K8 deve ser registrado antes. Um piloto precisaria de centenas de mensagens reais anonimizadas e de comparação com atendentes.
+4. **Limitação dos testes:** foram 10 casos, um modelo, temperatura 0 e uma execução por caso (só o v3 foi repetido, uma vez). É suficiente para comparar versões, mas não para afirmar a taxa de acerto em produção. Além disso, o K8 foi avaliado depois de ver as respostas, e aceitei `true` no C03 e no C04 nessa leitura; por isso, o 9/10 desse critério é menos confiável que os resultados de K1 a K5. Numa próxima rodada, o valor esperado do K8 deve ser registrado antes. Um piloto precisaria de centenas de mensagens reais anonimizadas e de comparação com atendentes.
 
 ## 8. Riscos éticos, de LGPD e operacionais
 
@@ -325,6 +335,7 @@ Classifiquei as seis atividades propostas pela instituição em quatro opções:
 - **Semana 1:** usei um assistente de IA (Claude) para estruturar o repositório, discutir a decomposição das atividades, redigir rascunhos das seções 2 a 4 e montar o script de teste. Revisei e ajustei os textos e as conclusões. Os testes do prompt v1 rodaram no Ollama local, com mensagens fictícias.
 - **Semana 2:** usei o mesmo assistente para sugerir casos de teste, escrever o script que roda os casos e verifica os critérios automáticos, e redigir a análise. Os critérios, as categorias e as confianças esperadas foram definidos antes de rodar os testes; o valor esperado do K8 foi avaliado depois. As respostas do modelo foram geradas no Ollama local e estão registradas sem edição.
 - **Semana 3:** usei o assistente para levantar riscos, organizar as tabelas de mitigação e de recomendação e redigir o piloto e o resumo executivo. As decisões (o que usar IA, o que não usar e as metas do piloto) foram tomadas a partir dos resultados dos testes e revisadas por mim.
+- **Semana 4:** usei o assistente para preparar o roteiro do vídeo, gravar as telas, sincronizar com a minha narração e gerar as legendas. A narração é minha, e assisti ao vídeo antes de aprovar.
 - **Cuidados:** nenhum dado real foi usado em nenhuma etapa. Todos os resultados de teste vêm de execuções reais do modelo, sem respostas escritas à mão.
 
 ## 13. Reflexão

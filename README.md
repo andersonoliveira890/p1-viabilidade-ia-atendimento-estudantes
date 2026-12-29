@@ -67,12 +67,12 @@ Todas as mensagens, nomes e números usados aqui são **fictícios**. Nenhum dad
 |---|---|---|---|
 | Básico | 07/12 a 13/12/2026 | `p1-basico` | Fluxo atual, decomposição, 3 funcionalidades, prompt v1 |
 | Intermediário | 14/12 a 20/12/2026 | `p1-intermediario` | Critérios, 10 casos de teste, prompts v2 e v3, comparação |
-| Avançado | 21/12 a 27/12/2026 | `p1-avancado` | Riscos e LGPD, recomendações, piloto, memorando completo |
+| Avançado (entrega final) | 21/12 a 29/12/2026 | `p1-avancado` | Riscos e LGPD, recomendações, piloto, memorando completo, repetição do teste do v3 e vídeo |
 
 ## Links
 
 - Memorando técnico: [`MEMORANDO_TECNICO.md`](MEMORANDO_TECNICO.md)
-- Vídeo: *(a incluir na semana 4)*
+- Vídeo (4min14s): https://youtu.be/XO1Xe8TgvoE
 
 ## Autor
 
